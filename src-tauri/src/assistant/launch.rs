@@ -13,6 +13,7 @@ pub const CLAUDE_NAMES: &[&str] = &["claude.exe", "claude.cmd"];
 pub const CLAUDE_NAMES: &[&str] = &["claude"];
 
 /// Wraps the PATH printed by the login shell, so text that shell startup files print is ignored.
+#[cfg(any(unix, test))]
 pub const PATH_MARKER: &str = "__ADO_DESK_PATH__";
 
 /// Longest path accepted from Settings.
@@ -61,6 +62,7 @@ pub fn claude_args(port: u16) -> Vec<String> {
 }
 
 /// The PATH between the two markers in the login shell's output, if present and not empty.
+#[cfg(any(unix, test))]
 pub fn parse_login_path(output: &str) -> Option<String> {
     let start = output.find(PATH_MARKER)? + PATH_MARKER.len();
     let len = output[start..].find(PATH_MARKER)?;
@@ -73,7 +75,9 @@ pub fn fallback_dirs(home: &Path) -> Vec<PathBuf> {
     vec![
         home.join(".local").join("bin"),
         home.join(".claude").join("local"),
+        #[cfg(unix)]
         PathBuf::from("/opt/homebrew/bin"),
+        #[cfg(unix)]
         PathBuf::from("/usr/local/bin"),
     ]
 }
@@ -127,6 +131,11 @@ pub fn complete_utf8_len(bytes: &[u8]) -> usize {
 mod tests {
     use super::*;
 
+    /// `path` as an absolute path of this platform: Windows needs a drive.
+    fn absolute(path: &str) -> String {
+        if cfg!(windows) { format!("C:{path}") } else { path.into() }
+    }
+
     #[test]
     fn login_path_is_read_between_the_markers_ignoring_startup_noise() {
         let output = format!("Welcome to zsh!\n{PATH_MARKER}/Users/me/.local/bin:/usr/bin{PATH_MARKER}\nbye");
@@ -142,35 +151,37 @@ mod tests {
 
     #[test]
     fn find_executable_takes_the_first_match_in_directory_order() {
-        let dirs = vec![PathBuf::from("/a"), PathBuf::from("/b"), PathBuf::from("/c")];
-        let found = find_executable(&["claude"], &dirs, |p| p == Path::new("/b/claude") || p == Path::new("/c/claude"));
-        assert_eq!(found, Some(PathBuf::from("/b/claude")));
+        let dirs = ["/a", "/b", "/c"].map(|dir| PathBuf::from(absolute(dir)));
+        let (b, c) = (dirs[1].join("claude"), dirs[2].join("claude"));
+        let found = find_executable(&["claude"], &dirs, |p| p == b || p == c);
+        assert_eq!(found, Some(b));
         assert_eq!(find_executable(&["claude"], &dirs, |_| false), None);
     }
 
     #[test]
     fn find_executable_skips_relative_directories() {
         // An empty PATH entry means the current directory; it is never searched.
-        let dirs = vec![PathBuf::from(""), PathBuf::from("bin"), PathBuf::from("/usr/bin")];
+        let dirs = vec![PathBuf::from(""), PathBuf::from("bin"), PathBuf::from(absolute("/usr/bin"))];
         let found = find_executable(&["claude"], &dirs, |_| true);
-        assert_eq!(found, Some(PathBuf::from("/usr/bin/claude")));
+        assert_eq!(found, Some(PathBuf::from(absolute("/usr/bin/claude"))));
     }
 
     #[test]
     fn fallback_dirs_start_with_the_native_installer_location() {
-        let dirs = fallback_dirs(Path::new("/Users/me"));
-        assert_eq!(dirs[0], PathBuf::from("/Users/me/.local/bin"));
+        let dirs = fallback_dirs(Path::new(&absolute("/Users/me")));
+        assert_eq!(dirs[0], PathBuf::from(absolute("/Users/me/.local/bin")));
         assert!(dirs.iter().all(|d| d.is_absolute()));
     }
 
     #[test]
     fn configured_path_accepts_only_trimmed_absolute_paths() {
-        assert_eq!(configured_path(Some(" /opt/claude/bin/claude ")), Some(PathBuf::from("/opt/claude/bin/claude")));
+        let claude = absolute("/opt/claude/bin/claude");
+        assert_eq!(configured_path(Some(&format!(" {claude} "))), Some(PathBuf::from(&claude)));
         assert_eq!(configured_path(Some("claude")), None);
         assert_eq!(configured_path(Some("   ")), None);
         assert_eq!(configured_path(None), None);
-        assert_eq!(configured_path(Some(&format!("/{}", "a".repeat(MAX_PATH_LEN)))), None);
-        assert_eq!(configured_path(Some("/tmp/a\0b")), None);
+        assert_eq!(configured_path(Some(&absolute(&format!("/{}", "a".repeat(MAX_PATH_LEN))))), None);
+        assert_eq!(configured_path(Some(&absolute("/tmp/a\0b"))), None);
     }
 
     #[test]
