@@ -344,10 +344,11 @@ mod tests {
         assert_eq!(settings.assistant, AssistantSettings::default());
 
         let mut settings = Settings::default();
-        settings.assistant.claude_path = Some(" /opt/bin/claude ".into());
+        let claude = if cfg!(windows) { "C:/opt/bin/claude" } else { "/opt/bin/claude" };
+        settings.assistant.claude_path = Some(format!(" {claude} "));
         settings.assistant.working_folder = Some("relative/folder".into());
         let fixed = normalize(settings);
-        assert_eq!(fixed.assistant.claude_path.as_deref(), Some("/opt/bin/claude"));
+        assert_eq!(fixed.assistant.claude_path.as_deref(), Some(claude));
         assert_eq!(fixed.assistant.working_folder, None);
     }
 

@@ -6,6 +6,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+#[cfg(unix)]
 use std::time::Duration;
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
@@ -23,6 +24,7 @@ use crate::settings::SettingsState;
 pub const MAX_WRITE_BYTES: usize = 1 << 20;
 
 /// How long the login shell may take to print its PATH.
+#[cfg(unix)]
 const LOGIN_SHELL_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Variables a parent Claude Code session sets; inherited, they make `claude` refuse to start
