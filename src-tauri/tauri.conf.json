@@ -25,7 +25,7 @@
         "windowEffects": {
           "effects": [
             "sidebar",
-            "mica"
+            "acrylic"
           ],
           "state": "followsWindowActiveState"
         },
@@ -47,7 +47,7 @@
         "windowEffects": {
           "effects": [
             "sidebar",
-            "mica"
+            "acrylic"
           ],
           "state": "followsWindowActiveState"
         },

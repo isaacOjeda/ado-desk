@@ -201,7 +201,7 @@ notifications differently than in the bundled app.
 ## Themes
 
 Settings > Appearance offers built-in reading themes for light and dark mode, translucency
-(macOS vibrancy, Mica on Windows 11) and a glass slider that applies to the whole window.
+(macOS vibrancy, Acrylic on Windows 11) and a glass slider that applies to the whole window.
 
 **Import from Open VSX**: click *Browse themes*, search, and import a VS Code color theme
 extension. Every color theme in it is added to the Light or Dark picker (hover a card to

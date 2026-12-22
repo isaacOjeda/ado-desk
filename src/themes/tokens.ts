@@ -1,6 +1,6 @@
 // Pure theme helpers: catalog lookup, effective kind resolution and token -> CSS variable mapping.
 import type { AppearanceSettings, ThemeMode } from "../lib/settings";
-import { hasNativeGlass } from "../lib/platform";
+import { hasNativeGlass, PLATFORM } from "../lib/platform";
 import builtin from "./builtin.json";
 import { DEFAULT_THEME_IDS, type Theme, type ThemeColors, type ThemeKind } from "./types";
 
@@ -73,7 +73,7 @@ export function themeCssVariables(colors: ThemeColors): Record<string, string> {
 }
 
 /**
- * Translucency needs a native material behind the page: vibrancy on macOS, Mica on Windows 11.
+ * Translucency needs a native material behind the page: vibrancy on macOS, Acrylic on Windows 11.
  * Elsewhere (Windows 10, Linux) a transparent page would show the desktop through the window,
  * so translucency stays off.
  */
@@ -81,13 +81,17 @@ export function supportsTranslucency(): boolean {
   return hasNativeGlass();
 }
 
-/** Most transparency each glass layer reaches at intensity 100. Reading panes keep the highest floor. */
-const MAX_TRANSPARENCY = { sidebar: 0.6, chrome: 0.48, content: 0.3 } as const;
+/**
+ * Most transparency each glass layer reaches at intensity 100. Reading panes keep the highest floor.
+ * Acrylic shows the windows behind far more than vibrancy, so the sidebar keeps more tint on
+ * Windows: its faint text must stay readable over a white window.
+ */
+const MAX_TRANSPARENCY = { sidebar: PLATFORM === "windows" ? 0.4 : 0.6, chrome: 0.48, content: 0.3 } as const;
 
 /**
  * Opacity of a glass layer for a 0-100 intensity. At 50 sidebar and chrome reproduce the
- * original fixed values (0.70 / 0.76) and reading panes sit at 0.85; at 100 every layer keeps
- * a legibility floor (sidebar 0.40, chrome 0.52, content 0.70).
+ * original macOS values (0.70 / 0.76) and reading panes sit at 0.85; at 100 every layer keeps
+ * a legibility floor (sidebar 0.40, or 0.60 on Windows; chrome 0.52, content 0.70).
  */
 export function glassAlpha(layer: keyof typeof MAX_TRANSPARENCY, intensity: number): number {
   const amount = Math.min(100, Math.max(0, Number.isFinite(intensity) ? intensity : 50)) / 100;

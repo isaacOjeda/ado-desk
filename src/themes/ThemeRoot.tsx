@@ -1,9 +1,11 @@
 // Applies the active theme to the document and keeps it in sync with settings and the OS.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
+import { PLATFORM } from "../lib/platform";
 import { DEFAULT_SETTINGS, settingsApi, type AppearanceSettings, type Settings } from "../lib/settings";
 import { themesApi } from "./api";
-import { applyTheme, BUILTIN_THEMES, parseImportedThemes, resolveKind, resolveTheme } from "./tokens";
+import { applyTheme, BUILTIN_THEMES, parseImportedThemes, resolveKind, resolveTheme, supportsTranslucency } from "./tokens";
 import type { Theme, ThemeKind } from "./types";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -182,6 +184,19 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
       // Outside Tauri.
     }
   }, [appearance.mode]);
+
+  useEffect(() => {
+    // Windows draws the title bar itself. With glass on it already shows the window material, like
+    // the page; with glass off it takes the solid toolbar color.
+    if (PLATFORM !== "windows") return;
+    const glass = appearance.translucency && supportsTranslucency();
+    const colors = glass ? {} : { background: theme.colors.glassChrome, text: theme.colors.text };
+    try {
+      void invoke("set_title_bar_colors", colors).catch(() => {});
+    } catch {
+      // Outside Tauri.
+    }
+  }, [theme, appearance.translucency]);
 
   const value = useMemo<ThemeState>(
     () => ({ themes, theme, kind, settings }),

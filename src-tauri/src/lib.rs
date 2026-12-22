@@ -15,6 +15,7 @@ mod search;
 mod search_bar;
 mod settings;
 mod themes;
+mod title_bar;
 mod views;
 mod work_item_actions;
 mod work_items;
@@ -97,6 +98,7 @@ pub fn run() {
             commands::get_settings,
             commands::update_settings,
             commands::open_settings_window,
+            title_bar::set_title_bar_colors,
             commands::list_work_items,
             commands::list_pull_requests,
             work_items::get_work_item,
