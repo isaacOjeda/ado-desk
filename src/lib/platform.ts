@@ -36,7 +36,7 @@ export async function initPlatform(): Promise<void> {
   }
 }
 
-/** Whether the OS draws a native material behind the window: vibrancy on macOS, Mica on Windows 11. */
+/** Whether the OS draws a native material behind the window: vibrancy on macOS, Acrylic on Windows 11. */
 export function hasNativeGlass(): boolean {
   return IS_MAC || windows11;
 }
